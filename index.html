@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Spoon Splashback · Try six angles</title>
+  <meta name="description" content="Tilt a spoon under a simulated faucet and see how much water comes back. Explore six precomputed rinses from a 2D fluid simulation.">
+  <style>
+    :root {
+      color-scheme: dark;
+      /* Same palette as the film. */
+      --bg: #061320; --surface: #0b1c2c; --line: #243849;
+      --ink: #edf5ff; --muted: #9bb3c7; --accent: #69e2cf; --water: #62cfff;
+      --mono: 'IBM Plex Mono', ui-monospace, monospace;
+      font: 100%/1.5 Inter, system-ui, sans-serif;
+      color: var(--ink); background: var(--bg);
+    }
+    * { box-sizing: border-box }
+    body { margin: 0; min-height: 100svh; display: grid; place-items: center }
+    main { width: min(100% - 32px, 646px); padding: 24px 0 }
+    h1 { font-size: clamp(1.7rem, 5vw, 2.15rem); letter-spacing: -.04em; margin: 0 0 14px }
+    .card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; overflow: hidden }
+    #frame { aspect-ratio: 606 / 300; background: url('angles.webp') center 0 / 100% auto no-repeat }
+    .field { padding: 18px clamp(14px, 4vw, 24px) 22px }
+    .heading, #total { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-weight: 600 }
+    #degrees { color: var(--accent); font: 600 1.4rem var(--mono) }
+    input { display: block; width: 100%; height: 44px; accent-color: var(--accent); margin: 0; cursor: pointer }
+    :focus-visible { outline: 2px solid var(--water); outline-offset: 3px }
+    input:focus-visible { outline-offset: -4px }
+    .ticks { color: var(--muted); display: flex; justify-content: space-between; font: .82rem var(--mono) }
+    .ticks span { width: 16px; display: flex; justify-content: center }
+    #total { border-top: 1px solid var(--line); margin-top: 20px; padding-top: 14px; flex-wrap: wrap }
+    #percent { color: var(--water); font-size: 2rem; letter-spacing: -.045em; font-variant-numeric: tabular-nums }
+    #counts, p { color: var(--muted); font-size: .93rem; margin: 0 }
+    p { margin: 18px 0 }
+    strong { color: var(--ink) }
+    nav { display: flex; gap: 1.3rem; flex-wrap: wrap; font-size: .94rem }
+    a { color: var(--accent); text-underline-offset: 4px }
+    a:hover { color: var(--ink) }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Spoon Splashback</h1>
+    <div id="status" role="status">Loading the six simulated rinses…</div>
+    <noscript><style>#status { display: none }</style>Enable JavaScript to change the angle, or watch the film below.</noscript>
+    <div class="card" hidden>
+      <!-- Six cutaways from the angle test at 9.8 s in the film (simulation time 160 ms). -->
+      <div id="frame" role="img" aria-label=""></div>
+      <div class="field">
+        <div class="heading"><label for="angle">Handle angle</label> <span id="degrees" aria-hidden="true"></span></div>
+        <input id="angle" type="range" min="0" max="35" step="7" value="0">
+        <div class="ticks" aria-hidden="true"></div>
+        <output for="angle">
+          <span id="total">Water toward you <span id="percent"></span></span>
+          <span id="counts"></span>
+        </output>
+      </div>
+    </div>
+    <p>Each angle shows one centered rinse in a 2D simulation. Across <strong>120 paired tests</strong> with different streams, raising the handle from 0° to 35° sent <strong id="reduction">less water</strong> toward you on average.</p>
+    <nav>
+      <a href="https://github.com/chrisdeweese/spoon-splashback/raw/refs/heads/main/media/Spoon-Splashback.mp4">30-second film</a>
+      <a href="https://github.com/chrisdeweese/spoon-splashback/blob/main/data/runs.csv">All 258 runs</a>
+      <a href="https://github.com/chrisdeweese/spoon-splashback">GitHub</a>
+    </nav>
+  </main>
+  <script type="module">
+    const get = selector => document.querySelector(selector);
+    const angle = get('#angle');
+    const frame = get('#frame');
+    const count = n => n.toLocaleString('en-US');
+    try {
+      const image = new Image();
+      image.src = 'angles.webp';
+      const [response] = await Promise.all([fetch('data/experiment.json'), image.decode()]);
+      if (!response.ok) throw Error('Missing runs');
+      const { jobs, result } = await response.json();
+      const runs = jobs.filter(j => j.type === 'screen' && j.dx === 0.8);
+      if (runs.length !== 6 || runs.some((j, i) => j.angle !== i * 7)) throw Error('Missing angle');
+      for (const run of runs) {
+        const tick = document.createElement('span');
+        tick.textContent = run.angle + '°';
+        get('.ticks').append(tick);
+      }
+      function update() {
+        const i = angle.valueAsNumber / 7;
+        const run = runs[i];
+        frame.style.backgroundPositionY = i * 20 + '%';
+        frame.setAttribute('aria-label', `A centered stream hits the spoon at ${run.angle}° with the handle on the right. The dashed line marks the measurement point on your side.`);
+        angle.setAttribute('aria-valuetext', run.angle + ' degrees');
+        get('#degrees').textContent = run.angle + '°';
+        get('#percent').textContent = (100 * run.frac).toFixed(1) + '%';
+        get('#counts').textContent = `${count(run.hits)} of ${count(run.emitted)} particles crossed the 15 cm line within 420 ms.`;
+      }
+      angle.addEventListener('input', update);
+      update();
+      get('#reduction').textContent = Math.round(result.reduction * 100) + '% less water';
+      get('#status').hidden = true;
+      get('.card').hidden = false;
+    } catch {
+      get('#status').textContent = 'Could not load the rinses. Reload the page or open the results below.';
+    }
+  </script>
+</body>
+</html>

@@ -6,7 +6,7 @@ I put the same tablespoon under the same stream of water and changed one thing: 
 
 [![Side-by-side replay: a flat spoon sends water both ways, while a raised handle directs most of the flow away from you.](media/comparison.gif)](https://github.com/chrisdeweese/spoon-splashback/raw/refs/heads/main/media/Spoon-Splashback.mp4)
 
-[Watch the 30-second film](https://github.com/chrisdeweese/spoon-splashback/raw/refs/heads/main/media/Spoon-Splashback.mp4) · [Browse all 258 runs](data/runs.csv) · [Read the solver](fluid.cpp) · [Open the Blender scene](studio/studio.blend)
+[Try all six angles](https://chrisdeweese.github.io/spoon-splashback/) · [Watch the 30-second film](https://github.com/chrisdeweese/spoon-splashback/raw/refs/heads/main/media/Spoon-Splashback.mp4) · [Browse all 258 runs](data/runs.csv) · [Read the solver](fluid.cpp) · [Open the Blender scene](studio/studio.blend)
 
 ## What counts as splashback?
 
@@ -75,5 +75,7 @@ The rebuilt film lands in `cache/Spoon-Splashback.mp4`. Tested on Apple silicon 
 - [Blender](studio/) provides the two 3D setup illustrations, not the simulated water. The rendered PNGs are included, so Blender is optional. To regenerate them, run `./studio/render.sh` with Blender 5.3 and Cycles.
 
 Inspired by [@noclipepe's splash experiment](https://x.com/noclipepe/status/2134341360639758490). The code, scenes, sound and footage here were created for this project.
+
+If you found this useful, star the repo to save it for later.
 
 [MIT license](LICENSE). Dependencies and fonts retain their own licenses.
