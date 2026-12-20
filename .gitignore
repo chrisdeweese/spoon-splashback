@@ -1,0 +1,12 @@
+/cache/
+/node_modules/
+*.blend[0-9]*
+*.log
+.DS_Store
+.env*
+*.key
+*.pem
+*.p12
+*.pfx
+*.token
+__pycache__/

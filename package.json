@@ -1,0 +1,22 @@
+{
+  "name": "spoon-splashback",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A two-dimensional FLIP/PIC simulation of a spoon under a faucet.",
+  "license": "MIT",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "test": "node verify.mjs",
+    "build": "sh build.sh",
+    "simulate": "npm run build && node experiment.mjs && node verify.mjs --replay",
+    "render": "node foley.mjs && node render.mjs",
+    "stills": "node stills.mjs 1.9 8 15 23 29"
+  },
+  "dependencies": {
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/inter": "5.3.2",
+    "@napi-rs/canvas": "1.2.1"
+  },
+  "optionalDependencies": { "@ffmpeg-installer/darwin-arm64": "4.1.5" }
+}
