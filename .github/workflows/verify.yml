@@ -33,10 +33,15 @@ jobs:
           mkdir -p site/data
           cp index.html angles.webp site/
           cp data/experiment.json site/data/
-      - uses: actions/upload-pages-artifact@v3
+          # Pages expects a single uncompressed tar inside the artifact.
+          tar -C site -cf "$RUNNER_TEMP/artifact.tar" .
+      - uses: actions/upload-artifact@v6
         if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
         with:
-          path: site
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 1
+          if-no-files-found: error
 
   deploy:
     needs: verify
@@ -51,4 +56,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
