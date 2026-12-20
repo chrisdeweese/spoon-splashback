@@ -1,0 +1,54 @@
+name: Verify and publish
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Check all 258 runs and paired results
+        run: node verify.mjs
+      - name: Check the six demo angles and prepare the site
+        run: |
+          node <<'JS'
+          const assert = require('node:assert/strict');
+          const { jobs } = require('./data/experiment.json');
+          const runs = jobs.filter(j => j.type === 'screen' && j.dx === 0.8);
+          assert.deepEqual(runs.map(j => j.angle), [0, 7, 14, 21, 28, 35]);
+          assert.ok(runs.every(j => j.width === 12 && j.speed === 1.8 && j.x === 0));
+          JS
+          mkdir -p site/data
+          cp index.html angles.webp site/
+          cp data/experiment.json site/data/
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          path: site
+
+  deploy:
+    needs: verify
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency: pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
